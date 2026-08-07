@@ -1,3 +1,7 @@
 .env
 .env.local
 *.log
+
+# Noto Sans JPはPR作成後にGitHub側で手動追加する。
+fonts/NotoSansJP-Regular.ttf
+fonts/NotoSansJP-Bold.ttf

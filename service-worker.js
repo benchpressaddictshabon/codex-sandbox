@@ -1,4 +1,4 @@
-const CACHE_VERSION = "school-guide-v2";
+const CACHE_VERSION = "school-guide-v3";
 
 // アプリ本体のキャッシュは全件成功させ、任意フォントの有無に影響されないようにする。
 const REQUIRED_ASSETS = [

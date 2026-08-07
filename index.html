@@ -1,106 +1,17 @@
-<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="複数の副業アイデアを同じ基準で比較できる、端末内保存の比較ツールです。">
-    <title>副業アイデア比較ツール</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="container">
-        <p class="eyebrow">SIDE PROJECT SCOREBOARD</p>
-        <h1>副業アイデア比較ツール</h1>
-        <p class="lead">思いついたアイデアを同じ6つの基準で採点し、次に取り組む候補を見つけましょう。</p>
-      </div>
-    </header>
-
-    <main class="container layout">
-      <section class="panel form-panel" aria-labelledby="form-title">
-        <div class="section-heading">
-          <div>
-            <p class="section-number">01</p>
-            <h2 id="form-title">アイデアを評価</h2>
-          </div>
-          <button id="cancel-edit" class="text-button" type="button" hidden>編集をやめる</button>
-        </div>
-
-        <form id="idea-form" novalidate>
-          <input id="idea-id" type="hidden">
-
-          <div class="field">
-            <label for="name">アイデア名 <span class="required">必須</span></label>
-            <input id="name" name="name" type="text" maxlength="50" autocomplete="off" required
-              placeholder="例：オンライン講座の販売">
-            <p class="error-message" id="name-error"></p>
-          </div>
-
-          <div class="field">
-            <label for="description">概要 <span class="required">必須</span></label>
-            <textarea id="description" name="description" rows="3" maxlength="300" required
-              placeholder="誰に、どんな価値を提供するアイデアかを入力"></textarea>
-            <p class="field-hint"><span id="description-count">0</span> / 300文字</p>
-            <p class="error-message" id="description-error"></p>
-          </div>
-
-          <fieldset>
-            <legend>評価項目 <span class="required">各項目必須</span></legend>
-            <p class="field-hint score-hint">1（低い）〜5（高い）で評価してください。</p>
-            <div id="score-fields" class="score-grid"></div>
-          </fieldset>
-
-          <div class="score-preview" aria-live="polite">
-            <div><span>合計点</span><strong id="total-preview">—</strong><small> / 30</small></div>
-            <div><span>平均点</span><strong id="average-preview">—</strong><small> / 5.0</small></div>
-          </div>
-
-          <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
-          <button id="submit-button" class="primary-button" type="submit">アイデアを登録</button>
-        </form>
-      </section>
-
-      <section class="panel list-panel" aria-labelledby="list-title">
-        <div class="section-heading list-heading">
-          <div>
-            <p class="section-number">02</p>
-            <h2 id="list-title">比較する</h2>
-          </div>
-          <p class="idea-count"><strong id="idea-count">0</strong> 件登録</p>
-        </div>
-
-        <div id="empty-state" class="empty-state">
-          <span aria-hidden="true">↗</span>
-          <h3>まだアイデアがありません</h3>
-          <p>左のフォームから最初のアイデアを登録してください。</p>
-        </div>
-
-        <div id="table-wrapper" class="table-wrapper" hidden>
-          <table>
-            <caption class="visually-hidden">登録した副業アイデアの比較一覧</caption>
-            <thead>
-              <tr>
-                <th scope="col">アイデア</th>
-                <th scope="col">初期費用の低さ</th>
-                <th scope="col">収益性</th>
-                <th scope="col">ストック性</th>
-                <th scope="col">継続</th>
-                <th scope="col">競争の少なさ</th>
-                <th scope="col">自動化</th>
-                <th scope="col">合計</th>
-                <th scope="col">平均</th>
-                <th scope="col">操作</th>
-              </tr>
-            </thead>
-            <tbody id="idea-list"></tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <div class="container">入力データはこの端末のブラウザ内にのみ保存されます。</div>
-    </footer>
-    <script src="app.js" defer></script>
-  </body>
-</html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173f69"><title>学校説明会 来場・校内案内割当ツール</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css"></head><body>
+<header><div><h1><span class="wide">学校説明会 </span>来場・校内案内割当<span class="wide">ツール</span></h1><p>紙で確定した人数を、上から順に入力してください。</p></div><span id="network" class="badge">オンライン</span></header>
+<nav aria-label="操作手順"><span>1 来場</span><b>→</b><span>2 見学人数</span><b>→</b><span>3 案内担当</span><b>→</b><span>4 割当確認</span><b>→</b><span>5 PDF</span></nav>
+<main><form id="main-form" novalidate>
+<section><h2><i>1</i>説明会情報</h2><div class="grid info"><label>実施日<input id="eventDate" type="date" required></label><label>説明会名（任意）<input id="eventName" maxlength="60"></label><label>会場・実施回（任意）<input id="venue" maxlength="60"></label><label class="full">備考（任意・PDFには掲載しません）<textarea id="notes" maxlength="300"></textarea></label></div></section>
+<section><h2><i>2</i>来場人数</h2><div class="number-grid" id="visit-inputs"></div><p id="visit-error" class="error" role="alert"></p><p class="note">※ 6人以上で来場した組がある場合は、この計算方法では対応できません。</p><div class="result"><span>自動計算：2人来場組数 <b id="twoGroups">0</b> 組</span><strong>来場実績　<span id="visitGroups">0</span>組・<span id="visitors">0</span>人</strong></div></section>
+<section><h2><i>3</i>説明会終了後人数</h2><div class="number-grid"><label>個別相談者数<span><input id="consultations" type="number" inputmode="numeric" min="0" step="1" value="0"> 人</span></label><label>帰宅者数<span><input id="departures" type="number" inputmode="numeric" min="0" step="1" value="0"> 人</span></label></div><p id="post-error" class="error" role="alert"></p><div class="hero"><span>校内見学参加者</span><strong id="tourVisitors">0</strong><small>人</small></div></section>
+<section><h2><i>4</i>校内案内担当</h2><fieldset><legend>担当を必ず選択</legend><div class="mode"><label><input type="radio" name="mode" value="student"> 生徒</label><label><input type="radio" name="mode" value="teacher"> 教員</label></div></fieldset><p id="mode-error" class="error"></p>
+<div id="student-panel" hidden><h3>生徒案内設定</h3><div id="student-rows"></div></div>
+<div id="teacher-panel" hidden><h3>教員案内設定</h3><div class="number-grid"><label>待機教員数<span><input id="teacherCount" type="number" min="0" step="1" value="0"> 名</span></label><label>1人当たり案内上限<span><input id="teacherLimit" type="number" min="1" step="1" value="10"> 人</span></label></div></div></section>
+</form>
+<section id="output"><h2><i>5</i>割当結果</h2><div id="status" class="status">担当を選択してください。</div><div id="metrics" class="metrics"></div><div id="allocation"></div><div id="trainees"></div></section>
+<section class="print-area"><h2>上層部報告</h2><div id="report"></div><button id="copy" class="secondary">報告文をコピー</button></section>
+<section class="print-area"><h2><i>6</i>運営用共有票プレビュー</h2><article id="preview"><h3 id="preview-title">学校説明会</h3><p id="preview-meta"></p><div class="preview-hero">校内見学参加者 <strong id="preview-count">0</strong> 名</div><div id="preview-body"></div><div id="preview-trainees"></div></article><ul id="final-check"></ul><button id="create-pdf" class="primary" disabled>運営用PDFを作成</button><div id="pdf-actions" hidden><a id="save-pdf" class="button" download>PDFを保存</a><a id="open-pdf" class="button" target="_blank" rel="noopener">PDFを開く</a><button id="share-pdf">PDFを共有</button><p id="share-help"></p></div><div class="secondary-actions"><button id="save-record">この説明会の記録を保存</button><button id="csv">CSV出力</button><button onclick="window.print()">印刷</button></div></section>
+<details><summary>過去記録・データ管理</summary><div id="history"></div><div class="danger-zone"><button id="new-event" class="danger">新しい説明会を開始</button></div></details>
+</main><footer><p>このアプリは来校者氏名などの個人情報を扱いません。入力データはこの端末のブラウザ内に保存され、別の端末とは自動同期されません。</p><p>ブラウザのWebサイトデータを削除すると保存記録が失われる場合があります。重要な記録はCSVとして保存してください。</p><p>アプリバージョン <span id="version"></span></p><div id="update" hidden>新しいバージョンがあります <button id="update-button">更新する</button></div></footer>
+<script src="vendor/simple-pdf.js"></script><script src="app.js"></script></body></html>

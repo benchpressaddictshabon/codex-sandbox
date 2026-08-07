@@ -1,0 +1,33 @@
+/* 学年別割当の5列表示と運営用サマリー */
+.grade-summary-table-wrap{width:100%;overflow-x:auto;margin-top:14px}
+.grade-summary-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.grade-summary-table th,.grade-summary-table td{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left}
+.grade-summary-table thead th{font-size:.82rem;color:var(--muted);background:#f5f7f9;white-space:nowrap}
+.grade-summary-table th:nth-child(1){width:9%}
+.grade-summary-table th:nth-child(2){width:37%}
+.grade-summary-table th:nth-child(3){width:25%}
+.grade-summary-table th:nth-child(4){width:13%}
+.grade-summary-table th:nth-child(5){width:16%}
+.grade-summary-table .grade-cell{font-weight:700;color:var(--navy);font-size:1.05rem}
+.grade-summary-table .total-cell{font-weight:700;text-align:right;white-space:nowrap}
+.preview-ops-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.preview-ops-item{border:1px solid #d4dce3;border-radius:6px;padding:8px 9px;background:#f8fafb;display:grid;gap:2px}
+.preview-ops-item span{font-size:.75rem;color:var(--muted)}
+.preview-ops-item strong{font-size:.92rem;white-space:nowrap}
+#preview .grade-summary-table-wrap{margin-top:12px}
+#preview .grade-summary-table th,#preview .grade-summary-table td{padding:7px 6px;font-size:.82rem}
+#preview .grade-summary-table .grade-cell{font-size:.9rem}
+@media(max-width:620px){
+  .preview-ops-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grade-summary-table-wrap{overflow:visible}
+  .grade-summary-table,.grade-summary-table tbody,.grade-summary-table tr,.grade-summary-table td{display:block;width:100%}
+  .grade-summary-table thead{display:none}
+  .grade-summary-table tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .grade-summary-table td{border:0;padding:0;text-align:left!important}
+  .grade-summary-table td::before{content:attr(data-label) "：";color:var(--muted);font-size:.78rem;margin-right:6px}
+  .grade-summary-table .grade-cell{grid-column:1;font-size:1.08rem}
+  .grade-summary-table .grade-cell::before{content:""}
+  .grade-summary-table .total-cell{grid-column:2;grid-row:1}
+  .grade-summary-table .total-cell::before{content:"合計："}
+  .grade-summary-table td:nth-child(2),.grade-summary-table td:nth-child(3),.grade-summary-table td:nth-child(4){grid-column:1/-1}
+}

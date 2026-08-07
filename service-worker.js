@@ -1,14 +1,17 @@
-const CACHE_VERSION = "school-guide-v3";
+const CACHE_VERSION = "school-guide-v4";
 
 // アプリ本体のキャッシュは全件成功させ、任意フォントの有無に影響されないようにする。
 const REQUIRED_ASSETS = [
   "./",
   "index.html",
   "styles.css",
+  "enhancements.css",
   "app.js",
+  "enhancements.js",
   "manifest.json",
   "service-worker.js",
   "vendor/simple-pdf.js",
+  "vendor/simple-pdf-v2.js",
   "icons/icon.svg",
 ];
 const OPTIONAL_FONT_ASSETS = [

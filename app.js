@@ -19,14 +19,127 @@ function allocateTeachers(c,tour){if(Number.isNaN(c.teacherCount)||Number.isNaN(
 function calculate(){const c=normalize(read()),visit=calculateVisit(c);let postError="",tour=0;if(visit.valid){tour=visit.visitors-c.consultations-c.departures;if([c.consultations,c.departures].some(Number.isNaN)||c.consultations>visit.visitors||c.departures>visit.visitors||tour<0)postError="個別相談者数と帰宅者数の合計は、総来場者数以下にしてください。"}const result=!visit.valid||postError||!c.mode?null:c.mode==="student"?allocateStudents(c,tour):allocateTeachers(c,tour);currentResult={c,visit,tour,postError,result};render();return currentResult}
 function text(id,v){$(id).textContent=String(v)}
 function render(){const {c,visit,tour,postError,result}=currentResult;text("visit-error",visit.error||"");text("twoGroups",visit.valid?visit.twoGroups:"—");text("visitGroups",Number.isNaN(c.totalGroups)?"—":c.totalGroups);text("visitors",visit.valid?visit.visitors:"—");text("post-error",postError);text("tourVisitors",visit.valid&&!postError?tour:"—");$("student-panel").hidden=c.mode!=="student";$("teacher-panel").hidden=c.mode!=="teacher";c.students.forEach((s,n)=>text(`s${n}-normal`,`${Math.max(0,s.total-s.beginners-s.trainees)}名`));const ok=Boolean(result?.valid),status=$("status");status.className=`status ${ok?"ok":result?"bad":""}`;status.textContent=ok?"✓ 割当可能です":result?`⚠ ${result.error}`:"担当を選択してください。";renderAllocation(result,c.mode);renderReport(c,visit,tour);text("preview-title",c.eventName||"学校説明会");text("preview-meta",`${c.eventDate||"日付未設定"}　${c.venue||"会場未設定"}　校内案内担当：${c.mode==="student"?"生徒":c.mode==="teacher"?"教員":"未選択"}`);text("preview-count",visit.valid&&!postError?tour:"—");$("preview-body").replaceChildren($("allocation").cloneNode(true));$("preview-trainees").replaceChildren($("trainees").cloneNode(true));const check=$("final-check");check.replaceChildren();[`${visit.valid&&!postError?"✓":"⚠"} 校内見学参加者 ${visit.valid&&!postError?tour:"未確定"}名`,`${ok?"✓":"⚠"} 割当人数合計 ${ok?result.sum:"未確定"}名`,`${ok?"✓ エラーなし":"⚠ 入力または割当を確認"}`].forEach(v=>{const li=document.createElement("li");li.textContent=v;check.append(li)});$("create-pdf").disabled=!ok;store.current=JSON.parse(JSON.stringify(c));saveStore()}
-function renderAllocation(r,mode){const area=$("allocation"),tr=$("trainees"),metrics=$("metrics");area.replaceChildren();tr.replaceChildren();metrics.replaceChildren();if(!r)return;if(r.metrics)Object.entries(r.metrics).forEach(([k,v])=>{const names={total:"生徒参加総数",normal:"通常生徒",beginners:"初心者",traineeCount:"研修生",active:"実働案内生徒",capacity:"最大案内可能",waiting:"待機教員",used:"案内教員",idle:"0人割当教員"};if(names[k]){const s=document.createElement("span");s.textContent=`${names[k]} ${v}名`;metrics.append(s)}});if(r.allocations){const table=document.createElement("table");table.className="allocation-table";const head=document.createElement("tr");["区分","1人当たり案内人数","担当人数"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th)});table.append(head);r.allocations.forEach(x=>{const row=document.createElement("tr");[x.label,`${x.people}人`,`${x.staff}名`].forEach(v=>{const td=document.createElement("td");td.textContent=v;row.append(td)});table.append(row)});area.append(table)}if(mode==="student"&&r.trainees?.length){const box=document.createElement("div");box.className="trainee-box";const h=document.createElement("strong");h.textContent="研修生（来場者割当0人・帯同参加）";box.append(h);r.trainees.forEach(x=>{const p=document.createElement("p");p.textContent=`${x.grade}　${x.count}名　帯同参加`;box.append(p)});tr.append(box)}}
+
+// 割当結果を学年・属性単位にまとめ、画面とPDFで同じ順序を使用する。
+function buildAssignmentGroups(allocations) {
+  const groups = [];
+  (allocations || []).forEach((allocation) => {
+    const beginner = allocation.label.endsWith("（初心者）");
+    const grade = beginner ? allocation.label.replace("（初心者）", "") : allocation.label;
+    let group = groups.find((item) => item.grade === grade);
+    if (!group) {
+      group = { grade, regular: [], beginners: [] };
+      groups.push(group);
+    }
+    (beginner ? group.beginners : group.regular).push({
+      people: allocation.people,
+      staff: allocation.staff,
+    });
+  });
+  return groups;
+}
+
+function formatAssignmentParts(parts) {
+  return parts.map((part) => `${part.people}人 × ${part.staff}名`).join(" ｜ ");
+}
+function renderAllocation(r, mode) {
+  const area = $("allocation"), traineesArea = $("trainees"), metrics = $("metrics");
+  area.replaceChildren();
+  traineesArea.replaceChildren();
+  metrics.replaceChildren();
+  if (!r) return;
+
+  if (r.metrics) {
+    const names = { total: "生徒参加総数", normal: "通常生徒", beginners: "初心者", traineeCount: "研修生", active: "実働案内生徒", capacity: "最大案内可能", waiting: "待機教員", used: "案内教員", idle: "0人割当教員" };
+    Object.entries(r.metrics).forEach(([key, value]) => {
+      if (!names[key]) return;
+      const item = document.createElement("span");
+      item.textContent = `${names[key]} ${value}名`;
+      metrics.append(item);
+    });
+  }
+
+  const list = document.createElement("div");
+  list.className = "allocation-list";
+  buildAssignmentGroups(r.allocations).forEach((group) => {
+    const card = document.createElement("section");
+    card.className = "allocation-card";
+    const regular = document.createElement("div");
+    regular.className = "allocation-main";
+    const grade = document.createElement("strong");
+    grade.className = "allocation-grade";
+    grade.textContent = group.grade;
+    const values = document.createElement("span");
+    values.className = "allocation-values";
+    values.textContent = formatAssignmentParts(group.regular);
+    regular.append(grade, values);
+    card.append(regular);
+    if (group.beginners.length) {
+      const beginner = document.createElement("div");
+      beginner.className = "allocation-beginner";
+      const label = document.createElement("span");
+      label.textContent = "初心者";
+      const beginnerValues = document.createElement("strong");
+      beginnerValues.textContent = formatAssignmentParts(group.beginners);
+      beginner.append(label, beginnerValues);
+      card.append(beginner);
+    }
+    list.append(card);
+  });
+  area.append(list);
+
+  if (mode === "student" && r.trainees?.length) {
+    const box = document.createElement("div");
+    box.className = "trainee-box";
+    const heading = document.createElement("strong");
+    heading.textContent = "研修生";
+    const values = document.createElement("span");
+    values.textContent = r.trainees.map((item) => `${item.grade} ${item.count}名`).join(" ｜ ");
+    const role = document.createElement("small");
+    role.textContent = "来場者割当0人・帯同参加";
+    box.append(heading, values, role);
+    traineesArea.append(box);
+  }
+}
+
 function renderReport(c,v,tour){const area=$("report");area.replaceChildren();if(!v.valid)return;const values=[["実施日",c.eventDate],["説明会名",c.eventName||"学校説明会"],["会場・実施回",c.venue||"—"],["総来場",`${c.totalGroups}組・${v.visitors}人`],["校内見学",`${tour}人（${pct(tour,v.visitors)}）`],["個別相談",`${c.consultations}人（${pct(c.consultations,v.visitors)}）`],["帰宅",`${c.departures}人（${pct(c.departures,v.visitors)}）`]];const grid=document.createElement("div");grid.className="report-grid";values.forEach(([a,b])=>{const p=document.createElement("p");p.textContent=`${a}：${b}`;grid.append(p)});area.append(grid)}
 function fill(c){["eventDate","eventName","venue","notes","totalGroups","oneGroups","threeGroups","fourGroups","fiveGroups","consultations","departures","teacherCount","teacherLimit"].forEach(id=>{$(id).value=c[id]??""});document.querySelectorAll('[name="mode"]').forEach(x=>x.checked=x.value===c.mode);(c.students||[]).forEach((s,n)=>["total","beginners","trainees","normalLimit","beginnerLimit"].forEach(k=>$(`s${n}-${k}`).value=s[k]));calculate()}
 function reportText(){const {c,visit,tour}=currentResult;return`${c.eventName||"学校説明会"}\n${c.eventDate}${c.venue?`・${c.venue}`:""}\n\n来場：${c.totalGroups}組・${visit.visitors}人\n校内見学：${tour}人\n個別相談：${c.consultations}人\n帰宅：${c.departures}人\n\n校内見学参加率：${pct(tour,visit.visitors)}\n個別相談率：${pct(c.consultations,visit.visitors)}\n帰宅率：${pct(c.departures,visit.visitors)}`}
 async function copyReport(){const value=reportText();try{await navigator.clipboard.writeText(value)}catch{const ta=document.createElement("textarea");ta.value=value;document.body.append(ta);ta.select();document.execCommand("copy");ta.remove()}showToast("報告文をコピーしました。")}
 function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function csv(){if(!currentResult.visit.valid)return;const {c,visit,tour,result}=currentResult,rows=[["説明会実績"],["実施日","説明会名","会場","総来場組数","総来場者数","個別相談者数","帰宅者数","校内見学参加者数","見学率","相談率","帰宅率","担当"],[c.eventDate,c.eventName,c.venue,c.totalGroups,visit.visitors,c.consultations,c.departures,tour,pct(tour,visit.visitors),pct(c.consultations,visit.visitors),pct(c.departures,visit.visitors),c.mode]];if(result?.allocations){rows.push([],c.mode==="student"?["学年・区分","1人当たり割当人数","担当生徒数","上限人数"]:["区分","1人当たり割当人数","教員数","上限人数"]);result.allocations.forEach(x=>rows.push([x.label,x.people,x.staff,x.limit]));result.trainees?.forEach(x=>rows.push([x.grade,"研修生",x.count,"帯同参加"]))}const value="\ufeff"+rows.map(r=>r.map(x=>`"${String(x??"").replaceAll('"','""')}"`).join(",")).join("\r\n");download(`${c.eventDate.replaceAll("-","")}_説明会記録.csv`,new Blob([value],{type:"text/csv;charset=utf-8"}))}
-async function createPdf(){const now=new Date(),{c,tour,result}=currentResult;const lines=result.allocations.map(x=>`${x.label}　${x.people}人 × ${x.staff}名`);if(c.mode==="student"&&result.trainees.length){lines.push("", "研修生（帯同参加）",...result.trainees.map(x=>`${x.grade}　${x.count}名　帯同参加`),`実働案内生徒 ${result.metrics.active}名 ／ 研修生 ${result.metrics.traineeCount}名`)}else lines.push(`待機 ${result.metrics.waiting}名 ／ 案内 ${result.metrics.used}名 ／ 0人割当 ${result.metrics.idle}名`);pdfBlob=await SimplePDF.create({title:c.eventName||"学校説明会",meta:`${c.eventDate}　${c.venue||""}　校内案内担当：${c.mode==="student"?"生徒":"教員"}`,count:tour,lines,footer:`確定日時 ${formatDate(now)}　アプリ ${APP_VERSION}`});store.latestPdfAt=now.toISOString();saveStore();const url=URL.createObjectURL(pdfBlob),safe=(c.eventName||"学校説明会").replace(/[\\/:*?"<>|]/g,"_"),stamp=`${pad(now.getHours())}${pad(now.getMinutes())}`,name=`${c.eventDate.replaceAll("-","")}_${safe}_校内案内_${stamp}.pdf`;$("save-pdf").href=url;$("save-pdf").download=name;$("open-pdf").href=url;$("pdf-actions").hidden=false;$("share-pdf").dataset.name=name;$("share-help").textContent=navigator.share?"共有ボタンからAirDropを選択できます。":"PDFを保存または開いた後、共有メニューからAirDropしてください。";showToast("運営用PDFを作成しました")}
+async function createPdf() {
+  const now = new Date(), { c, tour, result } = currentResult;
+  const assignmentGroups = buildAssignmentGroups(result.allocations);
+  const traineesLine = c.mode === "student" && result.trainees.length
+    ? result.trainees.map((item) => `${item.grade} ${item.count}名`).join(" ｜ ")
+    : "";
+  const summary = c.mode === "student"
+    ? `実働案内生徒 ${result.metrics.active}名 ／ 研修生 ${result.metrics.traineeCount}名`
+    : `待機 ${result.metrics.waiting}名 ／ 案内 ${result.metrics.used}名 ／ 0人割当 ${result.metrics.idle}名`;
+  pdfBlob = await SimplePDF.create({
+    title: c.eventName || "学校説明会",
+    meta: `${c.eventDate}　${c.venue || ""}　校内案内担当：${c.mode === "student" ? "生徒" : "教員"}`,
+    count: tour,
+    assignmentGroups,
+    traineesLine,
+    summary,
+    footer: `確定日時 ${formatDate(now)}　Version ${APP_VERSION}`,
+  });
+  store.latestPdfAt = now.toISOString();
+  saveStore();
+  const url = URL.createObjectURL(pdfBlob);
+  const safe = (c.eventName || "学校説明会").replace(/[\\/:*?"<>|]/g, "_");
+  const stamp = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const name = `${c.eventDate.replaceAll("-", "")}_${safe}_校内案内_${stamp}.pdf`;
+  $("save-pdf").href = url;
+  $("save-pdf").download = name;
+  $("open-pdf").href = url;
+  $("pdf-actions").hidden = false;
+  $("share-pdf").dataset.name = name;
+  $("share-help").textContent = navigator.share ? "共有ボタンからAirDropを選択できます。" : "PDFを保存または開いた後、共有メニューからAirDropしてください。";
+  showToast("運営用PDFを作成しました");
+}
 const pad=n=>String(n).padStart(2,"0"),formatDate=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 async function sharePdf(){if(!pdfBlob)return;const file=new File([pdfBlob],$("share-pdf").dataset.name,{type:"application/pdf"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:"校内案内運営票"});else showToast("この環境ではファイル共有を利用できません。保存後に共有してください。",true)}
 function saveRecord(){if(!currentResult.result?.valid)return showToast("正常な割当を作成してから保存してください。",true);const record={id:crypto.randomUUID?.()||String(Date.now()),...JSON.parse(JSON.stringify(currentResult)),savedAt:new Date().toISOString(),latestPdfAt:store.latestPdfAt,appVersion:APP_VERSION,schemaVersion:SCHEMA_VERSION};store.history.unshift(record);saveStore();renderHistory();showToast("説明会の記録を保存しました。")}
@@ -34,4 +147,4 @@ function renderHistory(){const area=$("history");area.replaceChildren();if(!stor
 function showToast(msg,bad=false){const s=$("status");s.textContent=msg;s.className=`status ${bad?"bad":"ok"}`}
 function setupPwa(){const updateNetwork=()=>{$("network").textContent=navigator.onLine?"オンライン":"オフラインで動作中"};addEventListener("online",updateNetwork);addEventListener("offline",updateNetwork);updateNetwork();if("serviceWorker"in navigator)navigator.serviceWorker.register("service-worker.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller){$("update").hidden=false;$("update-button").onclick=()=>{w.postMessage("SKIP_WAITING");location.reload()}}})})})}
 buildInputs();$("version").textContent=APP_VERSION;fill(store.current);renderHistory();setupPwa();$("main-form").addEventListener("input",calculate);$("copy").onclick=copyReport;$("csv").onclick=csv;$("create-pdf").onclick=createPdf;$("share-pdf").onclick=sharePdf;$("save-record").onclick=saveRecord;$("new-event").onclick=()=>{if(confirm("人数を0へ戻して、新しい説明会を開始しますか？（上限設定は維持します）")){const old=normalize(read()),next=defaults().current;next.students.forEach((s,n)=>{s.normalLimit=old.students[n].normalLimit;s.beginnerLimit=old.students[n].beginnerLimit});next.teacherLimit=old.teacherLimit;fill(next)}};$("history").onclick=e=>{const b=e.target.closest("button[data-action]");if(!b)return;const i=store.history.findIndex(x=>x.id===b.dataset.id),r=store.history[i];if(b.dataset.action==="delete"){if(confirm("この記録を削除しますか？")){store.history.splice(i,1);saveStore();renderHistory()}}else{fill(r.c);if(b.dataset.action==="copy"){$("eventName").value=`${r.c.eventName||"学校説明会"}（複製）`;calculate()}scrollTo({top:0,behavior:"smooth"})}};
-window.GuideCalculator={calculateVisit,allocateStudents,allocateTeachers,largestRemainder,constants:{APP_VERSION,SCHEMA_VERSION,STORAGE_KEY,CACHE_VERSION}};
+window.GuideCalculator={calculateVisit,allocateStudents,allocateTeachers,largestRemainder,buildAssignmentGroups,formatAssignmentParts,constants:{APP_VERSION,SCHEMA_VERSION,STORAGE_KEY,CACHE_VERSION}};
